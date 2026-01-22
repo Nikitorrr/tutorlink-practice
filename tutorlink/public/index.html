@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TutorLink — Найди своего репетитора</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --accent: #0d9488;
+      --light: #f8fafc;
+      --dark: #1e293b;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { background-color: var(--light); color: var(--dark); line-height: 1.6; }
+    .container { width: 90%; max-width: 1200px; margin: 0 auto; padding: 20px; }
+    header { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 15px 0; }
+    nav { display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 24px; font-weight: bold; color: var(--primary); }
+    .btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
+    .btn-accent { background: var(--accent); }
+    section { padding: 60px 0; }
+    h2 { text-align: center; margin-bottom: 40px; font-size: 28px; }
+    .tutors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+    .tutor-card {
+      background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      transition: transform 0.3s;
+    }
+    .tutor-card:hover { transform: translateY(-5px); }
+    .tutor-header { padding: 20px; text-align: center; }
+    .tutor-name { font-size: 18px; font-weight: bold; margin: 10px 0; }
+    .tutor-subject { color: var(--primary); font-weight: 600; }
+    .tutor-about { padding: 0 20px 20px; color: #64748b; font-size: 14px; }
+    .tutor-footer { display: flex; justify-content: space-between; padding: 15px 20px; background: #f1f5f9; }
+    .rating { color: #f59e0b; }
+    .price { font-weight: bold; color: var(--accent); }
+
+    /* Отзывы */
+    .reviews-section { background: white; }
+    .comments-list { display: grid; gap: 20px; }
+    .comment { padding: 20px; border-radius: 10px; background: #f8fafc; }
+    .comment-header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .comment-avatar { width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; }
+    .modal-content { background: white; margin: 10% auto; padding: 30px; width: 90%; max-width: 500px; border-radius: 12px; }
+    .close { float: right; font-size: 24px; cursor: pointer; }
+    form { display: flex; flex-direction: column; gap: 15px; }
+    input, textarea, select { padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+    footer { text-align: center; padding: 30px; color: #64748b; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <nav>
+      <div class="logo">TutorLink</div>
+      <button class="btn" onclick="document.getElementById('loginModal').style.display='block'">Вход / Регистрация</button>
+    </nav>
+  </div>
+</header>
+
+<section class="container">
+  <h2>Наши репетиторы</h2>
+  <div class="tutors-grid" id="tutorsList">
+    <!-- Тут будут карточки репетиторов -->
+  </div>
+</section>
+
+<section class="reviews-section">
+  <div class="container">
+    <h2>Отзывы учеников</h2>
+    <div class="comments-list" id="reviewsList">
+      <!-- Тут будут отзывы -->
+    </div>
+  </div>
+</section>
+
+<!-- Модальное окно регистрации -->
+<div id="loginModal" class="modal">
+  <div class="modal-content">
+    <span class="close" onclick="document.getElementById('loginModal').style.display='none'">&times;</span>
+    <h3>Регистрация</h3>
+    <form id="registerForm">
+      <input type="text" id="firstName" placeholder="Имя" required>
+      <input type="text" id="lastName" placeholder="Фамилия" required>
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="tel" id="phone" placeholder="Телефон">
+      <select id="role" required>
+        <option value="student">Я ученик</option>
+        <option value="tutor">Я репетитор</option>
+      </select>
+      <input type="password" id="password" placeholder="Пароль" required>
+      <button type="submit" class="btn">Зарегистрироваться</button>
+    </form>
+  </div>
+</div>
+
+<script>
+// Загрузка репетиторов
+async function loadTutors() {
+  try {
+    const res = await fetch('/api/tutors');
+    const tutors = await res.json();
+    const container = document.getElementById('tutorsList');
+    container.innerHTML = '';
+    tutors.forEach(t => {
+      const card = document.createElement('div');
+      card.className = 'tutor-card';
+      card.innerHTML = `
+        <div class="tutor-header">
+          <div class="tutor-name">${t.first_name} ${t.last_name}</div>
+          <div class="tutor-subject">${t.subject}</div>
+        </div>
+        <div class="tutor-about">${t.about || 'Опытный преподаватель'}</div>
+        <div class="tutor-footer">
+          <div class="rating">★ ${t.rating_avg || '0.0'}</div>
+          <div class="price">${t.price_per_hour} ₽/час</div>
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  } catch (err) {
+    console.error('Ошибка загрузки репетиторов:', err);
+  }
+}
+
+// Загрузка отзывов
+async function loadReviews() {
+  try {
+    const res = await fetch('/api/reviews');
+    const reviews = await res.json();
+    const container = document.getElementById('reviewsList');
+    container.innerHTML = '';
+    reviews.forEach(r => {
+      const div = document.createElement('div');
+      div.className = 'comment';
+      div.innerHTML = `
+        <div class="comment-header">
+          <div class="comment-avatar">${r.student_name?.charAt(0) || '?'}</div>
+          <div><strong>${r.student_name || 'Аноним'}</strong></div>
+          <div>★ ${r.rating}</div>
+        </div>
+        <div>${r.text}</div>
+      `;
+      container.appendChild(div);
+    });
+  } catch (err) {
+    console.error('Ошибка загрузки отзывов:', err);
+  }
+}
+
+// Регистрация
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const data = {
+    firstName: document.getElementById('firstName').value,
+    lastName: document.getElementById('lastName').value,
+    email: document.getElementById('email').value,
+    phone: document.getElementById('phone').value,
+    role: document.getElementById('role').value,
+    password: document.getElementById('password').value
+  };
+
+  try {
+    const res = await fetch('/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (res.ok) {
+      alert('Регистрация успешна!');
+      document.getElementById('loginModal').style.display = 'none';
+      document.getElementById('registerForm').reset();
+    } else {
+      alert('Ошибка регистрации');
+    }
+  } catch (err) {
+    alert('Ошибка сети');
+  }
+});
+
+// Загружаем данные при старте
+document.addEventListener('DOMContentLoaded', () => {
+  loadTutors();
+  loadReviews();
+});
+</script>
+
+<footer>
+  <div class="container">
+    &copy; 2026 TutorLink — Учебный проект для практики
+  </div>
+</footer>
+
+</body>
+</html>
